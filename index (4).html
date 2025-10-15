@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Kiminni - AI Creative Assistant</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌸</text></svg>">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root{--primary:#8a2be2;--secondary:#1e90ff;--background:#0f0f1e;--chat-bg:#1a1a2e;--user-bubble:#8a2be2;--ai-bubble:#2d1b69;--text:#fff;--accent:#9370db;--glow:0 0 10px var(--primary),0 0 20px var(--primary),0 0 30px var(--primary);--transition:all .3s ease}
+        .theme-galaxy{--primary:#8a2be2;--secondary:#1e90ff;--background:#0f0f1e;--chat-bg:#1a1a2e;--user-bubble:#8a2be2;--ai-bubble:#2d1b69;--accent:#9370db}
+        .theme-sakura{--primary:#ff9eb5;--secondary:#ffd1dc;--background:#fff0f5;--chat-bg:#ffe4ec;--user-bubble:#ff9eb5;--ai-bubble:#ffc2d1;--text:#5a5a5a;--accent:#ff85a2}
+        .theme-candy{--primary:#ff6bcb;--secondary:#6be4ff;--background:#1a1a2e;--chat-bg:#2d2d44;--user-bubble:#ff6bcb;--ai-bubble:#6be4ff;--accent:#b967ff}
+        .theme-mystic{--primary:#9400d3;--secondary:#00ced1;--background:#0d0221;--chat-bg:#1a0b2e;--user-bubble:#9400d3;--ai-bubble:#004aad;--accent:#00ced1}
+        .theme-kawaii{--primary:#ffb6c1;--secondary:#ffd700;--background:#fff8f8;--chat-bg:#fff0f5;--user-bubble:#ffb6c1;--ai-bubble:#e6e6fa;--text:#5a5a5a;--accent:#ff69b4}
+        .theme-rainbow{--primary:#ff0000;--secondary:#00ff00;--background:#1a1a2e;--chat-bg:#2d2d44;--user-bubble:#ff0000;--ai-bubble:#0000ff;--accent:#ffff00}
+        *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;transition:var(--transition)}
+        body{width:100%;height:100vh;background-color:var(--background);color:var(--text);overflow:hidden}
+        .screen{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity .5s ease}
+        .screen.active{opacity:1;pointer-events:all}
+        #splash-screen{background:linear-gradient(135deg,var(--primary),var(--secondary));z-index:100;justify-content:center;align-items:center}
+        .app-logo{font-size:4rem;font-weight:700;margin-bottom:1rem;text-shadow:0 0 10px rgba(255,255,255,.8);animation:glow 2s infinite alternate}
+        @keyframes glow{from{text-shadow:0 0 10px rgba(255,255,255,.8),0 0 20px rgba(255,255,255,.6)}to{text-shadow:0 0 20px rgba(255,255,255,1),0 0 30px rgba(255,255,255,.8),0 0 40px rgba(255,255,255,.6)}}
+        .tagline{font-size:1.2rem;margin-bottom:2rem;text-align:center;max-width:80%}
+        .loading-bar{width:200px;height:4px;background:rgba(255,255,255,.3);border-radius:2px;overflow:hidden}
+        .loading-progress{height:100%;width:0%;background:white;animation:loading 2s forwards}
+        @keyframes loading{to{width:100%}}
+        #login-screen{background:var(--background);z-index:99;justify-content:center;align-items:center;padding:2rem}
+        .login-container{background:var(--chat-bg);padding:2rem;border-radius:15px;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:400px;width:100%}
+        .login-title{font-size:1.8rem;margin-bottom:1rem;text-align:center;color:var(--accent)}
+        .login-input{width:100%;padding:1rem;border-radius:10px;border:1px solid rgba(255,255,255,.2);background-color:rgba(0,0,0,.3);color:var(--text);font-size:1rem;margin-bottom:1.5rem}
+        .login-btn{width:100%;padding:1rem;border-radius:10px;border:none;background:linear-gradient(135deg,var(--primary),var(--secondary));color:white;font-size:1rem;cursor:pointer;transition:transform .2s;box-shadow:var(--glow)}
+        .login-btn:hover{transform:scale(1.05)}
+        .login-error{color:#ff6b6b;font-size:.9rem;margin-top:.5rem;text-align:center}
+        #chat-screen{display:flex;flex-direction:column;height:100%}
+        .chat-header{display:flex;justify-content:space-between;align-items:center;padding:1rem;background-color:rgba(0,0,0,.3);box-shadow:0 2px 10px rgba(0,0,0,.2)}
+        .app-name{font-size:1.5rem;font-weight:700;user-select:none}
+        .header-actions{display:flex;gap:1rem}
+        .header-btn{background:none;border:none;color:var(--text);font-size:1.2rem;cursor:pointer}
+        .chat-container{flex:1;padding:1rem;overflow-y:auto;background-color:var(--chat-bg)}
+        .chat-message{display:flex;margin-bottom:1.5rem;animation:fadeIn .3s ease}
+        @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+        .user-message{justify-content:flex-end}
+        .ai-message{justify-content:flex-start}
+        .message-bubble{max-width:70%;padding:1rem;border-radius:20px;position:relative;box-shadow:0 2px 5px rgba(0,0,0,.2)}
+        .user-bubble{background-color:var(--user-bubble);border-bottom-right-radius:5px;box-shadow:var(--glow)}
+        .ai-bubble{background-color:var(--ai-bubble);border-bottom-left-radius:5px}
+        .message-content{margin-bottom:.5rem;line-height:1.4;white-space:pre-line}
+        .message-time{font-size:.7rem;opacity:.7;text-align:right}
+        .input-area{display:flex;padding:1rem;background-color:rgba(0,0,0,.3);gap:.5rem}
+        .message-input{flex:1;padding:.8rem 1rem;border-radius:25px;border:1px solid rgba(255,255,255,.2);background-color:rgba(0,0,0,.3);color:var(--text);font-size:1rem}
+        .action-btn{width:50px;height:50px;border-radius:50%;border:none;background:linear-gradient(135deg,var(--primary),var(--secondary));color:white;display:flex;justify-content:center;align-items:center;cursor:pointer;transition:transform .2s;box-shadow:var(--glow)}
+        .action-btn:hover{transform:scale(1.1)}
+        .action-btn i{font-size:1.2rem}
+        #settings-screen{background-color:var(--background);padding:1rem;overflow-y:auto}
+        .settings-header{display:flex;align-items:center;margin-bottom:1.5rem}
+        .back-btn{background:none;border:none;color:var(--text);font-size:1.5rem;margin-right:1rem;cursor:pointer}
+        .settings-title{font-size:1.5rem}
+        .settings-section{margin-bottom:2rem}
+        .section-title{font-size:1.2rem;margin-bottom:1rem;border-bottom:1px solid rgba(255,255,255,.2);padding-bottom:.5rem}
+        .theme-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem}
+        .theme-option{padding:1rem;border-radius:10px;text-align:center;cursor:pointer;background-color:rgba(255,255,255,.1);transition:transform .2s}
+        .theme-option:hover{transform:scale(1.05)}
+        .theme-option.active{box-shadow:var(--glow);border:2px solid var(--primary)}
+        .theme-icon{font-size:2rem;margin-bottom:.5rem}
+        .api-status{padding:.5rem;border-radius:10px;margin:.5rem 0;text-align:center;font-size:.9rem}
+        .api-status.working{background-color:rgba(46,204,113,.12);color:#2ecc71}
+        .api-status.error{background-color:rgba(231,76,60,.12);color:#e74c3c}
+        .api-status.warning{background-color:rgba(241,196,15,.12);color:#f1c40f}
+        .error-message{color:#ff6b6b;font-size:.9rem;margin-top:.5rem;text-align:center}
+        .success-message{color:#2ecc71;font-size:.9rem;margin-top:.5rem;text-align:center}
+        .api-test-btn{background:var(--accent);color:white;border:none;padding:.5rem 1rem;border-radius:5px;cursor:pointer;margin-top:.5rem}
+        .api-test-btn:hover{opacity:.9}
+        .api-provider-status{display:flex;justify-content:space-between;align-items:center;margin:.5rem 0;padding:.5rem;border-radius:5px;background:rgba(255,255,255,.05)}
+        .troubleshooting-tips{background:rgba(255,255,255,.05);padding:1rem;border-radius:10px;margin-top:1rem;font-size:.9rem}
+        .troubleshooting-tips h4{margin-bottom:.5rem;color:var(--accent)}
+        .troubleshooting-tips ul{padding-left:1.5rem}
+        .troubleshooting-tips li{margin-bottom:.3rem}
+        .free-api-section{background:rgba(46,204,113,.1);padding:1rem;border-radius:10px;margin-top:1rem}
+        .free-api-section h4{color:#2ecc71;margin-bottom:.5rem}
+        .key-input-container{position:relative}
+        .toggle-key-visibility{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text);cursor:pointer}
+        .mode-indicator{position:fixed;top:10px;left:10px;background:rgba(0,0,0,.7);color:white;padding:5px 10px;border-radius:10px;font-size:12px;z-index:1000}
+        @media(max-width:768px){.theme-grid{grid-template-columns:1fr}.message-bubble{max-width:85%}.app-logo{font-size:3rem}}
+    </style>
+</head>
+<body class="theme-galaxy">
+    <!-- Splash Screen -->
+    <div id="splash-screen" class="screen active">
+        <div style="text-align:center">
+            <div class="app-logo">Kiminni</div>
+            <div class="tagline">Your AI Creative Assistant & Artist Manager</div>
+            <div class="loading-bar">
+                <div class="loading-progress"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Login Screen -->
+    <div id="login-screen" class="screen">
+        <div class="login-container">
+            <h2 class="login-title">Welcome to Kiminni</h2>
+            <p style="text-align:center; margin-bottom:1.5rem;">Enter password to continue</p>
+            <input type="password" class="login-input" id="password-input" placeholder="Enter Password">
+            <button class="login-btn" id="login-btn">Enter</button>
+            <div id="login-error" class="login-error"></div>
+        </div>
+    </div>
+
+    <!-- Chat Screen -->
+    <div id="chat-screen" class="screen">
+        <div class="chat-header">
+            <div class="app-name">Kiminni</div>
+            <div class="header-actions">
+                <button class="header-btn" id="settings-btn"><i class="fas fa-cog"></i></button>
+            </div>
+        </div>
+
+        <div class="chat-container" id="chat-container"></div>
+
+        <div class="input-area">
+            <input type="text" class="message-input" id="message-input" placeholder="Message Kiminni...">
+            <button class="action-btn" id="send-btn"><i class="fas fa-paper-plane"></i></button>
+        </div>
+
+        <div id="mode-indicator" class="mode-indicator">🔋 Simulated AI Mode</div>
+    </div>
+
+    <!-- Settings Screen -->
+    <div id="settings-screen" class="screen">
+        <div class="settings-header">
+            <button class="back-btn" id="back-from-settings"><i class="fas fa-arrow-left"></i></button>
+            <h2 class="settings-title">Settings</h2>
+        </div>
+
+        <div class="settings-section">
+            <h3 class="section-title">Theme Selection</h3>
+            <div class="theme-grid">
+                <div class="theme-option active" data-theme="galaxy"><div class="theme-icon">🌌</div><div>Galaxy Glow</div></div>
+                <div class="theme-option" data-theme="sakura"><div class="theme-icon">🌸</div><div>Sakura Dream</div></div>
+                <div class="theme-option" data-theme="candy"><div class="theme-icon">🍭</div><div>Candy Pop</div></div>
+                <div class="theme-option" data-theme="mystic"><div class="theme-icon">🦋</div><div>Mystic Aura</div></div>
+                <div class="theme-option" data-theme="kawaii"><div class="theme-icon">🐾</div><div>Kawaii Hug</div></div>
+                <div class="theme-option" data-theme="rainbow"><div class="theme-icon">🌈</div><div>Mood Burst</div></div>
+            </div>
+        </div>
+
+        <div class="settings-section">
+            <h3 class="section-title">API Configuration</h3>
+            <div id="api-status" class="api-status warning">🔋 Currently in Simulated AI Mode</div>
+
+            <div class="api-provider-status">
+                <span>DeepSeek API Key:</span>
+                <span id="deepseek-status" class="api-status error">Not Configured</span>
+            </div>
+            <div class="key-input-container">
+                <input type="password" id="deepseek-key-input" class="login-input" placeholder="Enter your DeepSeek API key" value="">
+                <button class="toggle-key-visibility" data-target="deepseek-key-input"><i class="fas fa-eye"></i></button>
+            </div>
+            
+            <div class="api-provider-status">
+                <span>Groq API Key (Recommended):</span>
+                <span id="groq-status" class="api-status error">Not Configured</span>
+            </div>
+            <div class="key-input-container">
+                <input type="password" id="groq-key-input" class="login-input" placeholder="Enter your Groq API key (starts with gsk_)" value="">
+                <button class="toggle-key-visibility" data-target="groq-key-input"><i class="fas fa-eye"></i></button>
+            </div>
+            
+            <div class="api-provider-status">
+                <span>Fireworks AI API Key:</span>
+                <span id="fireworks-status" class="api-status error">Not Configured</span>
+            </div>
+            <div class="key-input-container">
+                <input type="password" id="fireworks-key-input" class="login-input" placeholder="Enter your Fireworks AI API key" value="">
+                <button class="toggle-key-visibility" data-target="fireworks-key-input"><i class="fas fa-eye"></i></button>
+            </div>
+            
+            <div class="api-provider-status">
+                <span>OpenRouter API Key:</span>
+                <span id="openrouter-status" class="api-status error">Not Configured</span>
+            </div>
+            <div class="key-input-container">
+                <input type="password" id="openrouter-key-input" class="login-input" placeholder="Enter your OpenRouter API key" value="">
+                <button class="toggle-key-visibility" data-target="openrouter-key-input"><i class="fas fa-eye"></i></button>
+            </div>
+            
+            <div class="api-provider-status">
+                <span>Hugging Face API Key:</span>
+                <span id="huggingface-status" class="api-status error">Not Configured</span>
+            </div>
+            <div class="key-input-container">
+                <input type="password" id="huggingface-key-input" class="login-input" placeholder="Enter your Hugging Face API key" value="">
+                <button class="toggle-key-visibility" data-target="huggingface-key-input"><i class="fas fa-eye"></i></button>
+            </div>
+            
+            <button class="login-btn" id="update-keys" style="margin-top:1rem">Update Keys</button>
+            <button class="api-test-btn" id="test-keys" style="width:100%;">Test All API Keys</button>
+            
+            <div class="error-message" id="keys-error"></div>
+            <div class="success-message" id="keys-success"></div>
+
+            <div class="free-api-section">
+                <h4>🚀 Free API Options</h4>
+                <p><strong>Groq API (Recommended):</strong> Free tier available, very fast responses</p>
+                <p><strong>DeepSeek:</strong> Free tier with generous limits</p>
+                <p><strong>Fireworks AI:</strong> Free credits for new users</p>
+                <p><strong>OpenRouter:</strong> Multiple free models available</p>
+                <p style="margin-top:.5rem;">
+                    <a href="https://console.groq.com/keys" target="_blank" style="color:var(--secondary)">Get Groq API Key</a> | 
+                    <a href="https://platform.deepseek.com/api_keys" target="_blank" style="color:var(--secondary)">Get DeepSeek API Key</a> |
+                    <a href="https://fireworks.ai" target="_blank" style="color:var(--secondary)">Get Fireworks AI Key</a>
+                </p>
+            </div>
+
+            <div class="troubleshooting-tips">
+                <h4>🔧 API Troubleshooting</h4>
+                <ul>
+                    <li><strong>Groq Key Format:</strong> Should start with <code>gsk_</code></li>
+                    <li><strong>Fireworks AI:</strong> Get free credits at fireworks.ai</li>
+                    <li><strong>DeepSeek Issues:</strong> Make sure account is verified</li>
+                    <li><strong>Hugging Face Issues:</strong> Use Groq or DeepSeek instead</li>
+                    <li><strong>Connection Issues:</strong> Check your internet connection</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="settings-section">
+            <h3 class="section-title">About</h3>
+            <p>Kiminni v1.0</p>
+            <p>Your AI Creative Assistant & Artist Manager</p>
+            <p>Created with ❤ by Anushka</p>
+        </div>
+    </div>
+
+    <script>
+        // DOM references
+        const screens = document.querySelectorAll('.screen');
+        const splashScreen = document.getElementById('splash-screen');
+        const loginScreen = document.getElementById('login-screen');
+        const chatScreen = document.getElementById('chat-screen');
+        const settingsScreen = document.getElementById('settings-screen');
+
+        const chatContainer = document.getElementById('chat-container');
+        const messageInput = document.getElementById('message-input');
+        const sendBtn = document.getElementById('send-btn');
+        const settingsBtn = document.getElementById('settings-btn');
+        const backFromSettings = document.getElementById('back-from-settings');
+        
+        const passwordInput = document.getElementById('password-input');
+        const loginBtn = document.getElementById('login-btn');
+        const loginError = document.getElementById('login-error');
+
+        const themeOptions = document.querySelectorAll('.theme-option');
+
+        const deepseekKeyInput = document.getElementById('deepseek-key-input');
+        const groqKeyInput = document.getElementById('groq-key-input');
+        const fireworksKeyInput = document.getElementById('fireworks-key-input');
+        const openrouterKeyInput = document.getElementById('openrouter-key-input');
+        const huggingfaceKeyInput = document.getElementById('huggingface-key-input');
+        const updateKeysBtn = document.getElementById('update-keys');
+        const testKeysBtn = document.getElementById('test-keys');
+        const keysError = document.getElementById('keys-error');
+        const keysSuccess = document.getElementById('keys-success');
+        const apiStatus = document.getElementById('api-status');
+
+        const modeIndicator = document.getElementById('mode-indicator');
+
+        // API status elements
+        const deepseekStatus = document.getElementById('deepseek-status');
+        const groqStatus = document.getElementById('groq-status');
+        const fireworksStatus = document.getElementById('fireworks-status');
+        const openrouterStatus = document.getElementById('openrouter-status');
+        const huggingfaceStatus = document.getElementById('huggingface-status');
+
+        // State
+        let currentScreen = 'splash';
+        let currentTheme = 'galaxy';
+        const CORRECT_PASSWORD = 'taemin1330';
+
+        // Theme management
+        function loadSavedTheme() {
+            const savedTheme = localStorage.getItem('kiminni-theme');
+            if (savedTheme) {
+                setTheme(savedTheme);
+                themeOptions.forEach(option => {
+                    option.classList.remove('active');
+                    if (option.getAttribute('data-theme') === savedTheme) option.classList.add('active');
+                });
+            }
+        }
+
+        function setTheme(theme) {
+            document.body.classList.remove(`theme-${currentTheme}`);
+            document.body.classList.add(`theme-${theme}`);
+            currentTheme = theme;
+            localStorage.setItem('kiminni-theme', theme);
+        }
+
+        // Screen management
+        function showScreen(screenName) {
+            screens.forEach(s => s.classList.remove('active'));
+            switch (screenName) {
+                case 'splash': splashScreen.classList.add('active'); break;
+                case 'login': loginScreen.classList.add('active'); break;
+                case 'chat': chatScreen.classList.add('active'); break;
+                case 'settings': settingsScreen.classList.add('active'); break;
+            }
+            currentScreen = screenName;
+        }
+
+        // Function to get API keys safely - only when needed
+        function getAPIKey(provider) {
+            const key = localStorage.getItem(`kiminni_${provider}`);
+            return key || "";
+        }
+
+        // Message handling
+        function getCurrentTime() {
+            const now = new Date();
+            return `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+        }
+
+        function addUserMessage(text) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'chat-message user-message';
+            messageDiv.innerHTML = `<div class="message-bubble user-bubble"><div class="message-content">${escapeHtml(text)}</div><div class="message-time">${getCurrentTime()}</div></div>`;
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function addAIMessage(text) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'chat-message ai-message';
+            messageDiv.innerHTML = `<div class="message-bubble ai-bubble"><div class="message-content">${formatAIMessage(escapeHtml(text))}</div><div class="message-time">${getCurrentTime()}</div></div>`;
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/[&<>"']/g, function(m) {
+                return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m];
+            });
+        }
+
+        function formatAIMessage(text) {
+            text = text.replace(/#(\w+)/g, '<span style="color: var(--accent);">#$1</span>');
+            text = text.replace(/(\d+)%/g, '<span style="font-weight:bold;color:var(--secondary);">$1%</span>');
+            text = text.replace(/(\d+)\s*(impressions|score)/gi, '<span style="font-weight:bold;color:var(--primary);">$1 $2</span>');
+            return text.replace(/\n/g, '<br>');
+        }
+
+        // Simulated responses
+        function simulatedResponse(userMessage) {
+            const m = userMessage.toLowerCase();
+            if (m.includes('help') || m.includes('what can you')) {
+                return "I'm Kiminni — I can help create posts, suggest hashtags, build branding ideas, translate, and plan strategies. Ask me something specific!";
+            }
+            if (m.includes('hashtag')) {
+                return "Try: #DigitalArt #CreativeProcess #ArtShare — combine 10-20 tags mixing high reach + niche tags.";
+            }
+            if (m.includes('post') || m.includes('caption')) {
+                return "New piece — each brushstroke is a memory. What do you feel when you see it? #Art #Creative"; 
+            }
+            if (m.includes('api') || m.includes('key')) {
+                return "To use real AI responses, you need to add API keys in the Settings. I recommend using Groq API (free tier available).";
+            }
+            return "Nice — tell me more or ask me to create a caption/hashtag/strategy for a platform.";
+        }
+
+        // API Calling with proper fallback order
+        async function fetchWithTimeout(url, opts = {}, timeout = 12000) {
+            const controller = new AbortController();
+            const id = setTimeout(() => controller.abort(), timeout);
+            try {
+                const res = await fetch(url, { ...opts, signal: controller.signal });
+                clearTimeout(id);
+                return res;
+            } catch (e) {
+                clearTimeout(id);
+                throw e;
+            }
+        }
+
+        // DeepSeek API call - First priority
+        async function callDeepSeekAPI(userMessage) {
+            const DEEPSEEK_KEY = getAPIKey('deepseek');
+            if (!DEEPSEEK_KEY || DEEPSEEK_KEY.length < 10) return null;
+            
+            try {
+                const url = 'https://api.deepseek.com/v1/chat/completions';
+                const body = {
+                    model: 'deepseek-chat',
+                    messages: [{ role: 'user', content: userMessage }],
+                    stream: false,
+                    temperature: 0.7,
+                    max_tokens: 1024
+                };
+                
+                const res = await fetchWithTimeout(url, {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type':'application/json', 
+                        'Authorization': `Bearer ${DEEPSEEK_KEY}` 
+                    },
+                    body: JSON.stringify(body)
+                }, 10000);
+                
+                if (res && res.ok) {
+                    const data = await res.json();
+                    if (data.choices && data.choices[0] && data.choices[0].message) {
+                        return data.choices[0].message.content;
+                    }
+                }
+                return null;
+            } catch (e) {
+                console.warn('DeepSeek API failed:', e);
+                return null;
+            }
+        }
+
+        // Groq API call - Second priority (after DeepSeek)
+        async function callGroqAPI(userMessage) {
+            const GROQ_KEY = getAPIKey('groq');
+            if (!GROQ_KEY || GROQ_KEY.length < 10) return null;
+            
+            try {
+                const url = 'https://api.groq.com/openai/v1/chat/completions';
+                const body = {
+                    model: 'llama-3.1-8b-instant', // Free and fast model
+                    messages: [{ role: 'user', content: userMessage }],
+                    temperature: 0.7,
+                    max_tokens: 1024
+                };
+                
+                const res = await fetchWithTimeout(url, {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${GROQ_KEY}`
+                    },
+                    body: JSON.stringify(body)
+                }, 10000);
+                
+                if (res && res.ok) {
+                    const data = await res.json();
+                    if (data.choices && data.choices[0] && data.choices[0].message) {
+                        return data.choices[0].message.content;
+                    }
+                }
+                return null;
+            } catch (e) {
+                console.warn('Groq API failed:', e);
+                return null;
+            }
+        }
+
+        // Fireworks AI API call - Third priority
+        async function callFireworksAPI(userMessage) {
+            const FIREWORKS_KEY = getAPIKey('fireworks');
+            if (!FIREWORKS_KEY || FIREWORKS_KEY.length < 10) return null;
+            
+            try {
+                const url = 'https://api.fireworks.ai/inference/v1/chat/completions';
+                const body = {
+                    model: 'accounts/fireworks/models/llama-v2-7b-chat',
+                    messages: [{ role: 'user', content: userMessage }],
+                    temperature: 0.7,
+                    max_tokens: 1024
+                };
+                
+                const res = await fetchWithTimeout(url, {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${FIREWORKS_KEY}`
+                    },
+                    body: JSON.stringify(body)
+                }, 10000);
+                
+                if (res && res.ok) {
+                    const data = await res.json();
+                    if (data.choices && data.choices[0] && data.choices[0].message) {
+                        return data.choices[0].message.content;
+                    }
+                }
+                return null;
+            } catch (e) {
+                console.warn('Fireworks AI API failed:', e);
+                return null;
+            }
+        }
+
+        // OpenRouter API call
+        async function callOpenRouterAPI(userMessage) {
+            const OPENROUTER_KEY = getAPIKey('openrouter');
+            if (!OPENROUTER_KEY || OPENROUTER_KEY.length < 10) return null;
+            
+            try {
+                const url = 'https://openrouter.ai/api/v1/chat/completions';
+                const body = {
+                    model: 'gpt-3.5-turbo',
+                    messages: [{ role: 'user', content: userMessage }]
+                };
+                const res = await fetchWithTimeout(url, {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type':'application/json', 
+                        'Authorization': `Bearer ${OPENROUTER_KEY}`,
+                        'HTTP-Referer': 'https://kiminni.app',
+                        'X-Title': 'Kiminni AI Assistant'
+                    },
+                    body: JSON.stringify(body)
+                }, 10000);
+                
+                if (res && res.ok) {
+                    const data = await res.json();
+                    if (data.choices && data.choices[0] && data.choices[0].message) {
+                        return data.choices[0].message.content;
+                    }
+                }
+                return null;
+            } catch (e) {
+                console.warn('OpenRouter API failed:', e);
+                return null;
+            }
+        }
+
+        // Hugging Face API call
+        async function callHuggingFaceAPI(userMessage) {
+            const HUGGINGFACE_KEY = getAPIKey('hf');
+            if (!HUGGINGFACE_KEY || HUGGINGFACE_KEY.length < 10) return null;
+            
+            try {
+                // Use a free inference API
+                const model = 'microsoft/DialoGPT-large';
+                const url = `https://api-inference.huggingface.co/models/${model}`;
+                
+                const res = await fetchWithTimeout(url, {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${HUGGINGFACE_KEY}`
+                    },
+                    body: JSON.stringify({
+                        inputs: userMessage,
+                        parameters: {
+                            max_length: 200,
+                            temperature: 0.9,
+                            do_sample: true
+                        }
+                    })
+                }, 15000);
+                
+                if (res && res.ok) {
+                    const data = await res.json();
+                    if (Array.isArray(data) && data[0] && data[0].generated_text) {
+                        return data[0].generated_text.replace(userMessage, '').trim();
+                    }
+                } else if (res && res.status === 503) {
+                    return "Hugging Face model is loading, please try again in a few seconds.";
+                }
+                return null;
+            } catch (e) {
+                console.warn('Hugging Face API failed:', e);
+                return null;
+            }
+        }
+
+        // API SEQUENCE: DeepSeek -> Groq -> Fireworks AI -> Others
+        async function callApiSequence(userMessage) {
+            let lastError = null;
+            
+            // 1) DeepSeek API (First Priority)
+            try {
+                const response = await callDeepSeekAPI(userMessage);
+                if (response) {
+                    console.log("DeepSeek API success");
+                    return response;
+                } else {
+                    lastError = "DeepSeek: No response or key not configured";
+                }
+            } catch (e) {
+                lastError = `DeepSeek: ${e.message}`;
+                console.warn('DeepSeek failed:', e);
+            }
+
+            // 2) Groq API (Second Priority - Free & Fast)
+            try {
+                const response = await callGroqAPI(userMessage);
+                if (response) {
+                    console.log("Groq API success");
+                    return response;
+                } else {
+                    lastError = "Groq: No response or key not configured";
+                }
+            } catch (e) {
+                lastError = `Groq: ${e.message}`;
+                console.warn('Groq failed:', e);
+            }
+
+            // 3) Fireworks AI API (Third Priority)
+            try {
+                const response = await callFireworksAPI(userMessage);
+                if (response) {
+                    console.log("Fireworks AI API success");
+                    return response;
+                } else {
+                    lastError = "Fireworks AI: No response or key not configured";
+                }
+            } catch (e) {
+                lastError = `Fireworks AI: ${e.message}`;
+                console.warn('Fireworks AI failed:', e);
+            }
+
+            // 4) OpenRouter API
+            try {
+                const response = await callOpenRouterAPI(userMessage);
+                if (response) {
+                    console.log("OpenRouter API success");
+                    return response;
+                } else {
+                    lastError = "OpenRouter: No response or key not configured";
+                }
+            } catch (e) {
+                lastError = `OpenRouter: ${e.message}`;
+                console.warn('OpenRouter failed:', e);
+            }
+
+            // 5) HuggingFace API
+            try {
+                const response = await callHuggingFaceAPI(userMessage);
+                if (response) {
+                    console.log("HuggingFace API success");
+                    return response;
+                } else {
+                    lastError = "HuggingFace: No response or key not configured";
+                }
+            } catch (e) {
+                lastError = `HuggingFace: ${e.message}`;
+                console.warn('HuggingFace failed:', e);
+            }
+
+            // Fallback to simulated response with helpful info
+            console.log("All APIs failed, using simulated response. Last error:", lastError);
+            
+            let response = simulatedResponse(userMessage);
+            if (lastError) {
+                response += `\n\n🔧 API Connection Issues:\n- ${lastError}\n- Check your API keys in Settings\n- Groq API is recommended for free tier`;
+            } else {
+                response += `\n\n💡 Tip: Add API keys in Settings for real AI responses. Groq API offers a free tier!`;
+            }
+            
+            return response;
+        }
+
+        // API Testing
+        async function testKey(provider, key) {
+            if (!key || key.length < 10) return { ok: false, note: 'No valid key' };
+
+            try {
+                if (provider === 'deepseek') {
+                    const url = 'https://api.deepseek.com/v1/models';
+                    const res = await fetchWithTimeout(url, {
+                        headers: { 'Authorization': `Bearer ${key}` }
+                    }, 7000);
+                    return { ok: res && res.ok, status: res ? res.status : null };
+                }
+                if (provider === 'groq') {
+                    const url = 'https://api.groq.com/openai/v1/models';
+                    const res = await fetchWithTimeout(url, {
+                        headers: { 'Authorization': `Bearer ${key}` }
+                    }, 7000);
+                    return { ok: res && res.ok, status: res ? res.status : null };
+                }
+                if (provider === 'fireworks') {
+                    const url = 'https://api.fireworks.ai/inference/v1/models';
+                    const res = await fetchWithTimeout(url, {
+                        headers: { 'Authorization': `Bearer ${key}` }
+                    }, 7000);
+                    return { ok: res && res.ok, status: res ? res.status : null };
+                }
+                if (provider === 'openrouter') {
+                    const url = 'https://openrouter.ai/api/v1/auth/key';
+                    const res = await fetchWithTimeout(url, {
+                        headers: { 'Authorization': `Bearer ${key}` }
+                    }, 7000);
+                    return { ok: res && res.ok, status: res ? res.status : null };
+                }
+                if (provider === 'huggingface') {
+                    const url = 'https://huggingface.co/api/whoami';
+                    const res = await fetchWithTimeout(url, {
+                        headers: { 'Authorization': `Bearer ${key}` }
+                    }, 7000);
+                    return { ok: res && res.ok, status: res ? res.status : null };
+                }
+                return { ok: false, note: 'unknown provider' };
+            } catch (e) {
+                return { ok: false, error: e.message || String(e) };
+            }
+        }
+
+        async function updateApiStatus() {
+            apiStatus.textContent = "Checking API keys...";
+            apiStatus.className = "api-status";
+
+            const [ds, gq, fw, orr, hf] = await Promise.allSettled([
+                testKey('deepseek', getAPIKey('deepseek')),
+                testKey('groq', getAPIKey('groq')),
+                testKey('fireworks', getAPIKey('fireworks')),
+                testKey('openrouter', getAPIKey('openrouter')),
+                testKey('huggingface', getAPIKey('hf'))
+            ]);
+
+            // Update individual provider statuses
+            if (ds.status === 'fulfilled' && ds.value.ok) {
+                deepseekStatus.textContent = "Working ✅";
+                deepseekStatus.className = "api-status working";
+            } else if (getAPIKey('deepseek').length > 10) {
+                deepseekStatus.textContent = "Failed ❌";
+                deepseekStatus.className = "api-status error";
+            } else {
+                deepseekStatus.textContent = "Not Configured";
+                deepseekStatus.className = "api-status warning";
+            }
+
+            if (gq.status === 'fulfilled' && gq.value.ok) {
+                groqStatus.textContent = "Working ✅";
+                groqStatus.className = "api-status working";
+            } else if (getAPIKey('groq').length > 10) {
+                groqStatus.textContent = "Failed ❌";
+                groqStatus.className = "api-status error";
+            } else {
+                groqStatus.textContent = "Not Configured";
+                groqStatus.className = "api-status warning";
+            }
+
+            if (fw.status === 'fulfilled' && fw.value.ok) {
+                fireworksStatus.textContent = "Working ✅";
+                fireworksStatus.className = "api-status working";
+            } else if (getAPIKey('fireworks').length > 10) {
+                fireworksStatus.textContent = "Failed ❌";
+                fireworksStatus.className = "api-status error";
+            } else {
+                fireworksStatus.textContent = "Not Configured";
+                fireworksStatus.className = "api-status warning";
+            }
+
+            if (orr.status === 'fulfilled' && orr.value.ok) {
+                openrouterStatus.textContent = "Working ✅";
+                openrouterStatus.className = "api-status working";
+            } else if (getAPIKey('openrouter').length > 10) {
+                openrouterStatus.textContent = "Failed ❌";
+                openrouterStatus.className = "api-status error";
+            } else {
+                openrouterStatus.textContent = "Not Configured";
+                openrouterStatus.className = "api-status warning";
+            }
+
+            if (hf.status === 'fulfilled' && hf.value.ok) {
+                huggingfaceStatus.textContent = "Working ✅";
+                huggingfaceStatus.className = "api-status working";
+            } else if (getAPIKey('hf').length > 10) {
+                huggingfaceStatus.textContent = "Payment Required";
+                huggingfaceStatus.className = "api-status warning";
+            } else {
+                huggingfaceStatus.textContent = "Not Configured";
+                huggingfaceStatus.className = "api-status warning";
+            }
+
+            // Update overall status
+            const workingAPIs = [
+                ds.status === 'fulfilled' && ds.value.ok,
+                gq.status === 'fulfilled' && gq.value.ok,
+                fw.status === 'fulfilled' && fw.value.ok,
+                orr.status === 'fulfilled' && orr.value.ok,
+                hf.status === 'fulfilled' && hf.value.ok
+            ].filter(Boolean).length;
+
+            const hasConfiguredKeys = getAPIKey('deepseek').length > 10 || getAPIKey('groq').length > 10 || 
+                                    getAPIKey('fireworks').length > 10 || getAPIKey('openrouter').length > 10 || 
+                                    getAPIKey('hf').length > 10;
+
+            if (workingAPIs > 0) {
+                apiStatus.textContent = `🤖 Real AI Mode (${workingAPIs} API${workingAPIs > 1 ? 's' : ''} working)`;
+                apiStatus.className = "api-status working";
+                modeIndicator.textContent = "🤖 Real AI Mode";
+            } else if (hasConfiguredKeys) {
+                apiStatus.textContent = "⚠️ API Keys configured but not working";
+                apiStatus.className = "api-status warning";
+                modeIndicator.textContent = "⚠️ API Connection Issues";
+            } else {
+                apiStatus.textContent = "🔋 Simulated AI Mode (No API keys)";
+                apiStatus.className = "api-status error";
+                modeIndicator.textContent = "🔋 Simulated AI Mode";
+            }
+        }
+
+        // Message sending
+        async function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message) return;
+            
+            addUserMessage(message);
+            messageInput.value = '';
+
+            // Typing indicator
+            const typingIndicator = document.createElement('div');
+            typingIndicator.className = 'chat-message ai-message';
+            typingIndicator.innerHTML = '<div class="message-bubble ai-bubble"><div class="message-content"><i class="fas fa-ellipsis-h"></i> Kiminni is thinking...</div></div>';
+            chatContainer.appendChild(typingIndicator);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+
+            try {
+                const aiText = await callApiSequence(message);
+                if (typingIndicator.parentNode) chatContainer.removeChild(typingIndicator);
+                addAIMessage(aiText);
+            } catch (err) {
+                console.error('sendMessage error', err);
+                if (typingIndicator.parentNode) chatContainer.removeChild(typingIndicator);
+                addAIMessage("⚡ Connection issue. Using simulated mode. Check API keys in Settings.");
+            }
+        }
+
+        // Key management
+        updateKeysBtn.addEventListener('click', async () => {
+            keysError.textContent = '';
+            keysSuccess.textContent = '';
+            
+            // Save API keys to localStorage
+            localStorage.setItem('kiminni_deepseek', deepseekKeyInput.value.trim());
+            localStorage.setItem('kiminni_groq', groqKeyInput.value.trim());
+            localStorage.setItem('kiminni_fireworks', fireworksKeyInput.value.trim());
+            localStorage.setItem('kiminni_openrouter', openrouterKeyInput.value.trim());
+            localStorage.setItem('kiminni_hf', huggingfaceKeyInput.value.trim());
+
+            updateKeysBtn.textContent = "Checking...";
+            updateKeysBtn.disabled = true;
+            await updateApiStatus();
+            updateKeysBtn.textContent = "Update Keys";
+            updateKeysBtn.disabled = false;
+            
+            const hasKeys = deepseekKeyInput.value.trim() || groqKeyInput.value.trim() || 
+                          fireworksKeyInput.value.trim() || openrouterKeyInput.value.trim() || 
+                          huggingfaceKeyInput.value.trim();
+            
+            if (hasKeys) {
+                keysSuccess.textContent = 'Keys updated successfully!';
+            } else {
+                keysError.textContent = 'No API keys provided. You will only get simulated responses.';
+            }
+        });
+
+        // Test all API keys
+        testKeysBtn.addEventListener('click', async () => {
+            keysError.textContent = '';
+            keysSuccess.textContent = 'Testing API keys...';
+            await updateApiStatus();
+            keysSuccess.textContent = 'API testing complete! Check status indicators above.';
+        });
+
+        // Toggle key visibility
+        function toggleKeyVisibility(targetId) {
+            const input = document.getElementById(targetId);
+            const button = input.parentNode.querySelector('.toggle-key-visibility');
+            if (input.type === 'password') {
+                input.type = 'text';
+                button.innerHTML = '<i class="fas fa-eye-slash"></i>';
+            } else {
+                input.type = 'password';
+                button.innerHTML = '<i class="fas fa-eye"></i>';
+            }
+        }
+
+        // Initialize input fields with stored values (masked)
+        function initializeKeyInputs() {
+            // Only show masked values in inputs
+            deepseekKeyInput.value = getAPIKey('deepseek') ? '••••••••••••••••' : '';
+            groqKeyInput.value = getAPIKey('groq') ? '••••••••••••••••' : '';
+            fireworksKeyInput.value = getAPIKey('fireworks') ? '••••••••••••••••' : '';
+            openrouterKeyInput.value = getAPIKey('openrouter') ? '••••••••••••••••' : '';
+            huggingfaceKeyInput.value = getAPIKey('hf') ? '••••••••••••••••' : '';
+        }
+
+        // Event listeners
+        function setupEventListeners(){
+            sendBtn.addEventListener('click', sendMessage);
+            messageInput.addEventListener('keypress', (e)=>{ if (e.key==='Enter') sendMessage(); });
+            settingsBtn.addEventListener('click', ()=> showScreen('settings'));
+            backFromSettings.addEventListener('click', ()=> showScreen('chat'));
+            
+            // Login functionality
+            loginBtn.addEventListener('click', () => {
+                if (passwordInput.value === CORRECT_PASSWORD) {
+                    showScreen('chat');
+                    addInitialMessage();
+                    updateApiStatus();
+                } else {
+                    loginError.textContent = 'Incorrect password. Please try again.';
+                }
+            });
+            
+            passwordInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    loginBtn.click();
+                }
+            });
+            
+            themeOptions.forEach(option => option.addEventListener('click', ()=>{
+                const theme = option.getAttribute('data-theme');
+                setTheme(theme);
+                themeOptions.forEach(opt=>opt.classList.remove('active'));
+                option.classList.add('active');
+            }));
+            
+            // Key visibility toggles
+            document.querySelectorAll('.toggle-key-visibility').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const targetId = btn.getAttribute('data-target');
+                    toggleKeyVisibility(targetId);
+                });
+            });
+
+            // Clear masked values when user focuses on input
+            document.querySelectorAll('input[type="password"]').forEach(input => {
+                input.addEventListener('focus', () => {
+                    if (input.value === '••••••••••••••••') {
+                        input.value = '';
+                    }
+                });
+            });
+        }
+
+        // Initial message
+        function addInitialMessage(){
+            addAIMessage("Hello! I'm Kiminni, your AI Creative Assistant and Artist Manager! 🎨\n\nI can help you with:\n• Social media content creation\n• Hashtag strategies\n• Branding ideas\n• Content translation\n• Creative campaigns\n\nWhat would you like to work on today?\n\n💡 To use real AI responses, add API keys in the Settings. I recommend Groq API - it's fast and has a free tier!");
+        }
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', async ()=>{
+            setupEventListeners();
+            loadSavedTheme();
+            initializeKeyInputs(); // Initialize with masked values
+            showScreen('splash');
+            setTimeout(()=>{ 
+                showScreen('login'); 
+            }, 2200);
+        });
+    </script>
+</body>
+</html>
